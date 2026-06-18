@@ -1,5 +1,6 @@
 # Native Java Application Stub
 
+![Latest Release](https://img.shields.io/github/v/tag/paginagmbh/NativeJavaApplicationStub?label=latest%20release)
 ![macOS 11.0+](https://img.shields.io/badge/macOS-11.0%2B-blue)
 ![Architecture: arm64, x86_64](https://img.shields.io/badge/architecture-arm64%2C_x86__64-white)
 ![GitHub top language](https://img.shields.io/github/languages/top/paginagmbh/NativeJavaApplicationStub)
@@ -303,3 +304,86 @@ This stub has been developed to be used in conjunction with [paginagmbh/Mac-App-
 It should however be usable in any Java project that builds a macOS app bundle, as long as the provided binary is included in the *Contents/MacOS/* directory of the app bundle and specified as the *CFBundleExecutable* in the Info.plist file.
 It should be able to be used as a drop-in replacement for universalJavaApplicationStub in most cases, as long as the configuration is compatible with the supported keys and syntax described above.
 
+
+## Example Info.plist
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?><plist version="1.0">
+  <dict>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleAllowMixedLocalizations</key>
+    <true/>
+    <key>CFBundleDisplayName</key>
+    <string>MyApp</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleName</key>
+    <string>MyApp</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.example.myapp</string>
+    <key>CFBundleExecutable</key>
+    <string>NativeJavaApplicationStub</string>
+    <key>CFBundleVersion</key>
+    <string>1.0.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>© 2025–2026 MyCompany</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>JavaX</key>
+    <dict>
+      <key>MainClass</key>
+      <string>com.example.myapp.Main</string>
+      <key>JVMVersion</key>
+      <string>11+</string>
+      <key>SplashFile</key>
+      <string>splash.png</string>
+      <key>ClassPath</key>
+      <array>
+        <string>$JAVAROOT/*</string>
+      </array>
+      <key>Properties</key>
+      <dict>
+        <key>file.encoding</key>
+        <string>utf8</string>
+        <key>stdout.encoding</key>
+        <string>UTF-8</string>
+        <key>stderr.encoding</key>
+        <string>UTF-8</string>
+        <key>java.net.useSystemProxies</key>
+        <string>true</string>
+      </dict>
+    </dict>
+  </dict>
+</plist>
+```
+
+
+## Building from Source
+
+The source code is written in Swift and can be built using Xcode or the Swift command line tools.
+After cloning the repository, it can be opened in Xcode and built for the desired architectures (arm64 and x86_64) using the provided *Release* scheme.
+
+This creates a dummy app bundle in the Xcode build products, which contains the built binary in the *Contents/MacOS/* directory.
+The binary can then be copied from there and included in the *Contents/MacOS/* directory of the desired app bundle.
+
+
+## Publishing
+
+The release process so far has to be done manually.
+Build the binary as described above, then create a new release on GitHub and upload the built binary as an asset to the release.
+The release should be tagged with the version number, for example *v1.2.3*.
+
+
+## License
+
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE.md) file for details.

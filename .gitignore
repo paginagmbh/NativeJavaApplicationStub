@@ -25,3 +25,6 @@ DerivedData/
 *.moved-aside
 *.xcuserstate
 *.xcscmblueprint
+
+# vs code
+/.vscode/
