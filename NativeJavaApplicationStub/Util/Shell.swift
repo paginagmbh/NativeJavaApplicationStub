@@ -5,6 +5,7 @@
 //  Created by Hans Schülein on 26.05.26.
 //
 
+import Darwin
 import Foundation
 
 /// The shell executable used for shell-backed command execution.
@@ -147,75 +148,75 @@ public let defaultShellEnvironment: [String: String]? = {
     return shell(SHELL, "-l", "-c", command, in: workingDirectory)
 }
 
-/// Runs an executable and forwards stdout/stderr to the current process in real time.
+/// Replaces the current process with an executable using `execve()`.
 ///
-/// This helper is intended for interactive or streaming output where buffered
-/// post-processing is not needed.
+/// This is functionally equivalent to the shell `exec` command. The current process
+/// is replaced with the new executable; this call does not return on success.
+///
+/// Sets `CFProcessPath` in the environment to maintain the macOS app bundle context,
+/// ensuring the launched process inherits the correct icon and name.
 ///
 /// - Parameters:
 ///   - launchPath: Absolute path to the executable to run.
-///   - arguments: Positional arguments passed to the executable.
-///   - workingDirectory: Optional current working directory for the child process.
+///   - arguments: Positional arguments passed to the executable (argv).
+///   - workingDirectory: Optional current working directory for the new process.
 ///   - defaultEnv: When `true`, uses `defaultShellEnvironment` if available.
-/// - Returns: The child process termination status, or `1` if launch fails.
+/// - Returns: Never returns on success; only returns on error with exit code `1`.
 func shellOutputting(
     _ launchPath: String, _ arguments: [String], in workingDirectory: String? = nil,
     defaultEnv: Bool = false
 ) -> Int32 {
-    let task = Process()
-    task.executableURL = URL(fileURLWithPath: launchPath)
-    task.arguments = arguments
+    // Change working directory if specified
     if let workingDirectory {
-        task.currentDirectoryPath = workingDirectory
-    }
-    if defaultEnv {
-        task.environment = defaultShellEnvironment ?? ProcessInfo.processInfo.environment
-    }
-
-    // Forward stdout in real time
-    let stdoutPipe = Pipe()
-    task.standardOutput = stdoutPipe
-    let drainGroup = DispatchGroup()
-    drainGroup.enter()
-    drainGroup.enter()
-
-    stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
-        let data = handle.availableData
-        if !data.isEmpty {
-            FileHandle.standardOutput.write(data)
-        } else {
-            handle.readabilityHandler = nil
-            drainGroup.leave()
+        if chdir(workingDirectory) != 0 {
+            let errMsg = String(cString: strerror(errno))
+            fputs("Failed to change directory to \(workingDirectory): \(errMsg)\n", stderr)
+            return 1
         }
     }
 
-    // Forward stderr in real time
-    let stderrPipe = Pipe()
-    task.standardError = stderrPipe
-    stderrPipe.fileHandleForReading.readabilityHandler = { handle in
-        let data = handle.availableData
-        if !data.isEmpty {
-            FileHandle.standardError.write(data)
-        } else {
-            handle.readabilityHandler = nil
-            drainGroup.leave()
+    // Build argv: [launchPath, arg1, arg2, ..., NULL]
+    var argv: [UnsafeMutablePointer<CChar>?] = []
+    var argvOwnership: [UnsafeMutablePointer<CChar>] = []
+    for arg in [launchPath] + arguments {
+        let cString = arg.withCString { strdup($0)! }
+        argv.append(cString)
+        argvOwnership.append(cString)
+    }
+    argv.append(nil)
+    defer { argvOwnership.forEach { free($0) } }
+
+    // Build environment
+    let env =
+        defaultEnv
+        ? (defaultShellEnvironment ?? ProcessInfo.processInfo.environment)
+        : ProcessInfo.processInfo.environment
+    var envp: [UnsafeMutablePointer<CChar>?] = []
+    var envpOwnership: [UnsafeMutablePointer<CChar>] = []
+
+    // Set CFProcessPath to maintain app bundle context (equivalent to bash's export CFProcessPath="$0")
+    var envDict = env
+    if let executablePath = Bundle.main.executablePath {
+        envDict["CFProcessPath"] = executablePath
+    }
+
+    for (key, value) in envDict {
+        let envStr = "\(key)=\(value)".withCString { strdup($0)! }
+        envp.append(envStr)
+        envpOwnership.append(envStr)
+    }
+    envp.append(nil)
+    defer { envpOwnership.forEach { free($0) } }
+
+    // Execute the new process (replaces current process)
+    let _ = argv.withUnsafeMutableBufferPointer { argvBuffer in
+        envp.withUnsafeMutableBufferPointer { envpBuffer in
+            execve(launchPath, argvBuffer.baseAddress, envpBuffer.baseAddress)
         }
     }
 
-    do {
-        try task.run()
-        task.waitUntilExit()
-        drainGroup.wait()
-    } catch {
-        fputs("Failed to run command: \(error)\n", stderr)
-        stdoutPipe.fileHandleForReading.readabilityHandler = nil
-        stderrPipe.fileHandleForReading.readabilityHandler = nil
-        return 1
-    }
-
-    // Clean up handlers
-    stdoutPipe.fileHandleForReading.readabilityHandler = nil
-    stderrPipe.fileHandleForReading.readabilityHandler = nil
-
-    return task.terminationStatus
+    // If execve() returns, an error occurred
+    let errMsg = String(cString: strerror(errno))
+    fputs("Failed to exec \(launchPath): \(errMsg)\n", stderr)
+    return 1
 }

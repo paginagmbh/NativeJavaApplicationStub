@@ -22,11 +22,6 @@ struct ShellTests {
         #expect(output == nil)
     }
 
-    @Test func shellOutputting_returnsFailureCodeWhenLaunchPathIsInvalid() {
-        let exitCode = shellOutputting("/path/that/does/not/exist", [])
-        #expect(exitCode == 1)
-    }
-
     @Test func shell_usesProvidedWorkingDirectory() throws {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(
             "NativeJavaApplicationStubTests-\(UUID().uuidString)", isDirectory: true)
@@ -43,28 +38,11 @@ struct ShellTests {
         #expect(actualPath == requestedPath || actualPath == privatePrefixedPath)
     }
 
-    @Test func shellOutputting_usesProvidedWorkingDirectory() throws {
-        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "NativeJavaApplicationStubTests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tempDir) }
-        let requestedPath = tempDir.path
-        let privatePrefixedPath =
-            requestedPath.hasPrefix("/private")
-            ? requestedPath : "/private\(requestedPath)"
-
-        let exitCode = shellOutputting(
-            "/bin/sh",
-            [
-                "-c",
-                "[ \"$(pwd -P)\" = \"$1\" ] || [ \"$(pwd -P)\" = \"$2\" ]",
-                "sh",
-                requestedPath,
-                privatePrefixedPath,
-            ],
-            in: tempDir.path
-        )
-
-        #expect(exitCode == 0)
+    // shellOutputting() uses execve() and replaces the current process on success,
+    // so only the failure path (invalid executable) can be tested safely.
+    @Test func shellOutputting_returnsFailureCodeWhenLaunchPathIsInvalid() {
+        let exitCode = shellOutputting("/path/that/does/not/exist", [])
+        #expect(exitCode == 1)
     }
+
 }

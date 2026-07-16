@@ -383,6 +383,19 @@ Build the binary as described above, then create a new release on GitHub and upl
 The release should be tagged with the version number, for example *v1.2.3*.
 
 
+## Changelog
+
+### v1.1 – 2026-07-16
+
+* Better calling of Java runtime using `execve()`.
+* Fixed about panel not working.
+
+
+### v1.0 – 2026-06-18
+
+* Initial Release
+
+
 ## License
 
 This project is licensed under the MIT License.
