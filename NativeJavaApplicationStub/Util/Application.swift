@@ -26,28 +26,6 @@ func resolvedAppName(in bundle: Bundle = .main) -> String? {
     return nil
 }
 
-/// Resolves the app icon file name from Info.plist.
-///
-/// Returns `nil` when missing/blank and ensures the filename ends with `.icns`.
-func resolvedAppIconFileName(in bundle: Bundle = .main) -> String? {
-    return (bundle.object(forInfoDictionaryKey: "CFBundleIconFile") as? String)
-        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        .flatMap {
-            guard !$0.isEmpty else {
-                return nil
-            }
-            return $0.lowercased().hasSuffix(".icns") ? $0 : $0 + ".icns"
-        }
-}
-
 /// The application name.
 /// It is read from the Info.plist file, but might be nil if that is misconfigured.
 public let appName: String? = resolvedAppName()
-
-/// The file name of the app icon.
-/// It is read from the Info.plist file, but might be nil if that is misconfigured.
-/// Assumes that the icon file is in .icns format, as is usual for macOS apps. If the file name
-/// does not end with .icns, it is added automatically.
-/// This file is expected to be in the Resources folder of the app bundle, as is usual for macOS apps.
-public let appIconFileName: String? =
-    resolvedAppIconFileName()

@@ -54,28 +54,4 @@ struct ApplicationMetadataTests {
 
         #expect(resolvedAppName(in: blankValues) == nil)
     }
-
-    // Confirms icon names get a .icns suffix unless one is already present.
-    @Test func appIconFileName_appendsIcnsAndPreservesExistingSuffix() throws {
-        let withoutSuffix = try makeAppMetadataBundle(withInfoDictionary: [
-            "CFBundleIconFile": "AppIcon"
-        ])
-        #expect(resolvedAppIconFileName(in: withoutSuffix) == "AppIcon.icns")
-
-        let withSuffix = try makeAppMetadataBundle(withInfoDictionary: [
-            "CFBundleIconFile": "MyIcon.icns"
-        ])
-        #expect(resolvedAppIconFileName(in: withSuffix) == "MyIcon.icns")
-    }
-
-    // Verifies missing or blank icon values resolve to nil.
-    @Test func appIconFileName_returnsNilForMissingOrBlank() throws {
-        let missing = try makeAppMetadataBundle(withInfoDictionary: [:])
-        #expect(resolvedAppIconFileName(in: missing) == nil)
-
-        let blank = try makeAppMetadataBundle(withInfoDictionary: [
-            "CFBundleIconFile": "   "
-        ])
-        #expect(resolvedAppIconFileName(in: blank) == nil)
-    }
 }

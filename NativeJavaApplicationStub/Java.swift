@@ -180,20 +180,29 @@ class Java {
         jvmOptions: [String]?, startOnMainThread: Bool?, mainArguments: [String]?,
         originalCommandLineArguments: [String]?
     ) -> [String] {
+        // Resolve splash file path (with full path via Bundle)
+        let splashArg = splashFile.flatMap {
+            Bundle.main.path(forResource: $0, ofType: nil).map { "-splash:\($0)" }
+        }
+
+        let iconArg = (Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") as? String)
+            .flatMap { iconName -> String? in
+                let trimmedName = iconName.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmedName.isEmpty, let resourcePath = Bundle.main.resourcePath else {
+                    return nil
+                }
+                let iconPath = (resourcePath as NSString).appendingPathComponent(trimmedName)
+                return "-Xdock:icon=\(iconPath)"
+            }
+
+        let nameArg = appName.map { "-Xdock:name=\($0)" }
+
         let components: [[String?]?] = [
             classPath == nil || classPath!.isEmpty
                 ? [] : ["-cp", "\(classPath!.joined(separator: ":"))"],
-            [
-                splashFile.flatMap {
-                    Bundle.main.path(forResource: $0, ofType: nil).map { "-splash:\($0)" }
-                }
-            ],
-            [
-                appIconFileName.flatMap {
-                    Bundle.main.path(forResource: $0, ofType: nil).map { "-Xdock:icon=\($0)" }
-                }
-            ],
-            [appName.map { "-Xdock:name=\($0)" }],
+            [splashArg],
+            [iconArg],
+            [nameArg],
             properties?.map { "-D\($0.key)=\($0.value)" },
             jvmOptions,
             startOnMainThread == true ? ["-XstartOnFirstThread"] : [],
